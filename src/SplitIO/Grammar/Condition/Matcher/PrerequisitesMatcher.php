@@ -1,6 +1,7 @@
 <?php
 namespace SplitIO\Grammar\Condition\Matcher;
 
+use SplitIO\Grammar\Condition\Partition\TreatmentEnum;
 use SplitIO\Sdk\Evaluator;
 
 /**
@@ -34,7 +35,9 @@ class PrerequisitesMatcher
                 return false;
             }
             $result = $evaluator->evaluateFeature($key, $bucketingKey, $prerequisite['n'], $attributes);
-            if (!in_array($result['treatment'], $treatments, true)) {
+            // 'control' (flag not found, circular prerequisites, ...) never satisfies a prerequisite
+            $treatment = $result['treatment'];
+            if ($treatment === TreatmentEnum::CONTROL || !in_array($treatment, $treatments, true)) {
                 return false;
             }
         }

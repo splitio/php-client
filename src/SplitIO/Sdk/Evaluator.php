@@ -15,6 +15,12 @@ class Evaluator
 {
     private $splitCache = null;
 
+    /**
+     * Names of the flags whose prerequisites are being evaluated, used to detect circular prerequisites.
+     * @var array
+     */
+    private $prerequisitesInFlight = array();
+
     public function __construct()
     {
         $this->splitCache = new SplitCache();
@@ -96,6 +102,24 @@ class Evaluator
         return $toReturn;
     }
 
+    /**
+     * Checks the prerequisites of the given flag.
+     */
+    private function prerequisitesMet($key, $bucketingKey, $split, ?array $attributes = null)
+    {
+        $prerequisites = $split->getPrerequisites();
+        if (empty($prerequisites)) {
+            return true;
+        }
+        $name = $split->getName();
+        $this->prerequisitesInFlight[$name] = true;
+        try {
+            return (new PrerequisitesMatcher($prerequisites))->match($key, $bucketingKey, $attributes, $this);
+        } finally {
+            unset($this->prerequisitesInFlight[$name]);
+        }
+    }
+
     private function evalTreatment($key, $bucketingKey, $split, ?array $attributes = null)
     {
         $result = array(
@@ -112,6 +136,14 @@ class Evaluator
             $result['impressionsDisabled'] = false;
             return $result;
         }
+        if (isset($this->prerequisitesInFlight[$split->getName()])) {
+            // Circular prerequisites: the flag is being evaluated as one of its own prerequisites.
+            // Return control so the prerequisite is not met.
+            SplitApp::logger()->warning("Circular prerequisites detected in feature flag: {$split->getName()}");
+            $result['impression']['label'] = ImpressionLabel::PREREQUISITES_NOT_MET;
+            $result['impressionsDisabled'] = $split->impressionsDisabled();
+            return $result;
+        }
         try {
             $configs = $split->getConfigurations();
             $result['impression']['changeNumber'] = $split->getChangeNumber();
@@ -126,8 +158,7 @@ class Evaluator
                 return $result;
             }
 
-            $prerequisitesMatcher = new PrerequisitesMatcher($split->getPrerequisites());
-            if (!$prerequisitesMatcher->match($key, $bucketingKey, $attributes, $this)) {
+            if (!$this->prerequisitesMet($key, $bucketingKey, $split, $attributes)) {
                 $defaultTreatment = $split->getDefaultTratment();
                 $result['treatment'] = $defaultTreatment;
                 $result['impression']['label'] = ImpressionLabel::PREREQUISITES_NOT_MET;

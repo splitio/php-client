@@ -3,6 +3,7 @@ namespace SplitIO\Test\Suite\Sdk;
 
 use SplitIO\Component\Common\Di;
 use SplitIO\Grammar\Condition\Matcher\PrerequisitesMatcher;
+use SplitIO\Sdk\Evaluator;
 use SplitIO\Sdk\Impressions\ImpressionLabel;
 
 class PrerequisitesTest extends \PHPUnit\Framework\TestCase
@@ -83,7 +84,13 @@ class PrerequisitesTest extends \PHPUnit\Framework\TestCase
             }
             return json_encode($split);
         };
-        $names = array('prq_parent', 'prq_child_met', 'prq_child_unmet', 'prq_child_missing');
+        $names = array('prq_parent', 'prq_child_met', 'prq_child_unmet', 'prq_child_missing', 'prq_cyc_a', 'prq_cyc_b');
+        $redis->set('SPLITIO.split.prq_cyc_a', $flag('prq_cyc_a', 'off', 'on', array(
+            array('n' => 'prq_cyc_b', 'ts' => array('on'))
+        )));
+        $redis->set('SPLITIO.split.prq_cyc_b', $flag('prq_cyc_b', 'off', 'on', array(
+            array('n' => 'prq_cyc_a', 'ts' => array('on', 'control'))
+        )));
         $redis->set('SPLITIO.split.prq_parent', $flag('prq_parent', 'off', 'v1'));
         $redis->set('SPLITIO.split.prq_child_met', $flag('prq_child_met', 'off', 'on', array(
             array('n' => 'prq_parent', 'ts' => array('v1'))
@@ -100,6 +107,17 @@ class PrerequisitesTest extends \PHPUnit\Framework\TestCase
             $this->assertEquals('on', $client->getTreatment('k', 'prq_child_met'));
             $this->assertEquals('off', $client->getTreatment('k', 'prq_child_unmet'));
             $this->assertEquals('off', $client->getTreatment('k', 'prq_child_missing'));
+            // circular prerequisites must not recurse forever
+            $this->assertEquals('off', $client->getTreatment('k', 'prq_cyc_a'));
+            $this->assertEquals('off', $client->getTreatment('k', 'prq_cyc_b'));
+            $evaluator = new Evaluator();
+            $unmet = $evaluator->evaluateFeature('k', null, 'prq_child_unmet');
+            $this->assertEquals('off', $unmet['treatment']);
+            $this->assertEquals(ImpressionLabel::PREREQUISITES_NOT_MET, $unmet['impression']['label']);
+            $this->assertEquals('prerequisites not met', $unmet['impression']['label']);
+            $this->assertEquals(5, $unmet['impression']['changeNumber']);
+            $met = $evaluator->evaluateFeature('k', null, 'prq_child_met');
+            $this->assertEquals('default rule', $met['impression']['label']);
             $cfg = $client->getTreatmentWithConfig('k', 'prq_child_unmet');
             $this->assertEquals('{"a":1}', $cfg['config']);
 
@@ -114,6 +132,5 @@ class PrerequisitesTest extends \PHPUnit\Framework\TestCase
                 $redis->del('SPLITIO.split.' . $n);
             }
         }
-        $this->assertEquals('prerequisites not met', ImpressionLabel::PREREQUISITES_NOT_MET);
     }
 }
