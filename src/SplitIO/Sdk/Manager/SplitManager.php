@@ -69,7 +69,13 @@ class SplitManager implements SplitManagerInterface
             $configs,
             $split->getDefaultTratment(),
             $split->getSets(),
-            $split->impressionsDisabled()
+            $split->impressionsDisabled(),
+            array_map(function ($prerequisite) {
+                return array(
+                    'flagName' => isset($prerequisite['n']) ? $prerequisite['n'] : null,
+                    'treatments' => isset($prerequisite['ts']) ? $prerequisite['ts'] : array()
+                );
+            }, $split->getPrerequisites())
         );
     }
 }

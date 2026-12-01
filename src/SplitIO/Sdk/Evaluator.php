@@ -5,6 +5,7 @@ namespace SplitIO\Sdk;
 use SplitIO\Component\Cache\SplitCache;
 use SplitIO\Engine;
 use SplitIO\Grammar\Condition\Partition\TreatmentEnum;
+use SplitIO\Grammar\Condition\Matcher\PrerequisitesMatcher;
 use SplitIO\Grammar\Split;
 use SplitIO\Metrics;
 use SplitIO\Sdk\Impressions\ImpressionLabel;
@@ -119,6 +120,17 @@ class Evaluator
                 $defaultTreatment = $split->getDefaultTratment();
                 $result['treatment'] = $defaultTreatment;
                 $result['impression']['label'] = ImpressionLabel::KILLED;
+                if (!is_null($configs) && isset($configs[$defaultTreatment])) {
+                    $result['config'] = $configs[$defaultTreatment];
+                }
+                return $result;
+            }
+
+            $prerequisitesMatcher = new PrerequisitesMatcher($split->getPrerequisites());
+            if (!$prerequisitesMatcher->match($key, $bucketingKey, $attributes, $this)) {
+                $defaultTreatment = $split->getDefaultTratment();
+                $result['treatment'] = $defaultTreatment;
+                $result['impression']['label'] = ImpressionLabel::PREREQUISITES_NOT_MET;
                 if (!is_null($configs) && isset($configs[$defaultTreatment])) {
                     $result['config'] = $configs[$defaultTreatment];
                 }

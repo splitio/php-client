@@ -35,6 +35,8 @@ class Split
 
     private $impressionsDisabled = false;
 
+    private $prerequisites = array();
+
     public function __construct(array $split)
     {
         SplitApp::logger()->debug(print_r($split, true));
@@ -57,6 +59,9 @@ class Split
         // Only an explicit boolean true disables impression tracking. Any other value
         // (numbers, strings, null, missing or malformed) leaves impressions tracked.
         $this->impressionsDisabled = isset($split['impressionsDisabled']) && $split['impressionsDisabled'] === true;
+
+        $this->prerequisites = (isset($split['prerequisites']) && is_array($split['prerequisites'])) ?
+            $split['prerequisites'] : array();
 
         SplitApp::logger()->info("Constructing Feature Flag: ".$this->name);
 
@@ -186,6 +191,14 @@ class Split
     public function getSets()
     {
         return $this->sets;
+    }
+
+    /**
+     * @return array list of array('n' => flagName, 'ts' => array of treatments)
+     */
+    public function getPrerequisites()
+    {
+        return $this->prerequisites;
     }
 
     /**

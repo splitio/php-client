@@ -12,6 +12,7 @@ class SplitView
     private $defaultTreatment;
     private $sets;
     private $impressionsDisabled;
+    private $prerequisites;
 
     /**
      * SplitView constructor.
@@ -24,6 +25,7 @@ class SplitView
      * @param $defaultTreatment
      * @param $sets
      * @param $impressionsDisabled
+     * @param $prerequisites array of array('flagName' => string, 'treatments' => array)
      */
     public function __construct(
         $name,
@@ -34,7 +36,8 @@ class SplitView
         $configs,
         $defaultTreatment,
         $sets,
-        $impressionsDisabled = false
+        $impressionsDisabled = false,
+        $prerequisites = array()
     ) {
         $this->name = $name;
         $this->trafficType = $trafficType;
@@ -45,6 +48,7 @@ class SplitView
         $this->defaultTreatment = $defaultTreatment;
         $this->sets = $sets;
         $this->impressionsDisabled = $impressionsDisabled;
+        $this->prerequisites = $prerequisites;
     }
 
 
@@ -190,5 +194,21 @@ class SplitView
     public function setImpressionsDisabled($impressionsDisabled)
     {
         $this->impressionsDisabled = $impressionsDisabled;
+    }
+
+    /**
+     * @return array
+     */
+    public function getPrerequisites()
+    {
+        return $this->prerequisites;
+    }
+
+    /**
+     * @param array $prerequisites
+     */
+    public function setPrerequisites($prerequisites)
+    {
+        $this->prerequisites = $prerequisites;
     }
 }

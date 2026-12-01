@@ -1,3 +1,6 @@
+7.6.0 (Dec 2, 2026)
+  - Added support for feature flag prerequisites: flags are evaluated against their prerequisites before their rules, returning the default treatment with the label "prerequisites not met" when unmet. SplitView now exposes `prerequisites`.
+
 7.5.0 (Jul 23, 2026)
   - Added support for the new impressions tracking toggle available on feature flags.
 
