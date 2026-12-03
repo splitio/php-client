@@ -3,5 +3,5 @@ namespace SplitIO;
 
 class Version
 {
-    const CURRENT = '7.6.0-rc';
+    const CURRENT = '7.6.0';
 }
