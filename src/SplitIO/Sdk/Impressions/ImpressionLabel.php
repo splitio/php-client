@@ -55,4 +55,11 @@ class ImpressionLabel
      * Label: targeting rule type unsupported by sdk
      */
     const UNSUPPORTED_MATCHER = "targeting rule type unsupported by sdk";
+
+    /**
+     * Condition: The feature flag prerequisites were not met
+     * Treatment: Default Treatment
+     * Label: prerequisites not met
+     */
+    const PREREQUISITES_NOT_MET = "prerequisites not met";
 }

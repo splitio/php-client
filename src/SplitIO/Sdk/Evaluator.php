@@ -5,6 +5,7 @@ namespace SplitIO\Sdk;
 use SplitIO\Component\Cache\SplitCache;
 use SplitIO\Engine;
 use SplitIO\Grammar\Condition\Partition\TreatmentEnum;
+use SplitIO\Grammar\Condition\Matcher\PrerequisitesMatcher;
 use SplitIO\Grammar\Split;
 use SplitIO\Metrics;
 use SplitIO\Sdk\Impressions\ImpressionLabel;
@@ -13,6 +14,12 @@ use SplitIO\Split as SplitApp;
 class Evaluator
 {
     private $splitCache = null;
+
+    /**
+     * Names of the flags whose prerequisites are being evaluated, used to detect circular prerequisites.
+     * @var array
+     */
+    private $prerequisitesInFlight = array();
 
     public function __construct()
     {
@@ -95,6 +102,24 @@ class Evaluator
         return $toReturn;
     }
 
+    /**
+     * Checks the prerequisites of the given flag.
+     */
+    private function prerequisitesMet($key, $bucketingKey, $split, ?array $attributes = null)
+    {
+        $prerequisites = $split->getPrerequisites();
+        if (empty($prerequisites)) {
+            return true;
+        }
+        $name = $split->getName();
+        $this->prerequisitesInFlight[$name] = true;
+        try {
+            return (new PrerequisitesMatcher($prerequisites))->match($key, $bucketingKey, $attributes, $this);
+        } finally {
+            unset($this->prerequisitesInFlight[$name]);
+        }
+    }
+
     private function evalTreatment($key, $bucketingKey, $split, ?array $attributes = null)
     {
         $result = array(
@@ -111,6 +136,14 @@ class Evaluator
             $result['impressionsDisabled'] = false;
             return $result;
         }
+        if (isset($this->prerequisitesInFlight[$split->getName()])) {
+            // Circular prerequisites: the flag is being evaluated as one of its own prerequisites.
+            // Return control so the prerequisite is not met.
+            SplitApp::logger()->warning("Circular prerequisites detected in feature flag: {$split->getName()}");
+            $result['impression']['label'] = ImpressionLabel::PREREQUISITES_NOT_MET;
+            $result['impressionsDisabled'] = $split->impressionsDisabled();
+            return $result;
+        }
         try {
             $configs = $split->getConfigurations();
             $result['impression']['changeNumber'] = $split->getChangeNumber();
@@ -119,6 +152,16 @@ class Evaluator
                 $defaultTreatment = $split->getDefaultTratment();
                 $result['treatment'] = $defaultTreatment;
                 $result['impression']['label'] = ImpressionLabel::KILLED;
+                if (!is_null($configs) && isset($configs[$defaultTreatment])) {
+                    $result['config'] = $configs[$defaultTreatment];
+                }
+                return $result;
+            }
+
+            if (!$this->prerequisitesMet($key, $bucketingKey, $split, $attributes)) {
+                $defaultTreatment = $split->getDefaultTratment();
+                $result['treatment'] = $defaultTreatment;
+                $result['impression']['label'] = ImpressionLabel::PREREQUISITES_NOT_MET;
                 if (!is_null($configs) && isset($configs[$defaultTreatment])) {
                     $result['config'] = $configs[$defaultTreatment];
                 }
