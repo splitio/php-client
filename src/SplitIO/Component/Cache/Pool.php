@@ -1,8 +1,11 @@
 <?php
 namespace SplitIO\Component\Cache;
 
+use SplitIO\Component\Cache\Storage\Adapter\CacheStorageAdapterInterface;
+use SplitIO\Component\Cache\Storage\Adapter\PhpRedis as PhpRedisAdapter;
 use SplitIO\Component\Cache\Storage\Adapter\PRedis as PRedisAdapter;
 use SplitIO\Component\Cache\Storage\Adapter\SafeRedisWrapper;
+use SplitIO\Component\Cache\Storage\Exception\AdapterException;
 use SplitIO\Component\Common\Di;
 
 class Pool extends CacheKeyTrait
@@ -12,13 +15,41 @@ class Pool extends CacheKeyTrait
 
     /**
      * @param array $options
+     * @throws AdapterException
      */
     public function __construct(array $options = array())
     {
-        $adapterOptions = (isset($options['adapter']['options'])
-            && is_array($options['adapter']['options'])) ? $options['adapter']['options'] : array();
+        if (isset($options['adapter']) && $options['adapter'] instanceof CacheStorageAdapterInterface) {
+            $adapter = $options['adapter'];
+        } else {
+            $adapterName = (isset($options['adapter']['name']) && is_string($options['adapter']['name']))
+                ? $options['adapter']['name']
+                : 'predis';
+            $adapterOptions = (isset($options['adapter']['options'])
+                && is_array($options['adapter']['options'])) ? $options['adapter']['options'] : array();
 
-        $this->adapter = new SafeRedisWrapper(new PredisAdapter($adapterOptions));
+            $adapter = $this->createAdapter($adapterName, $adapterOptions);
+        }
+
+        $this->adapter = new SafeRedisWrapper($adapter);
+    }
+
+    /**
+     * @param string $adapterName
+     * @param array $adapterOptions
+     * @return CacheStorageAdapterInterface
+     * @throws AdapterException
+     */
+    private function createAdapter($adapterName, array $adapterOptions)
+    {
+        switch ($adapterName) {
+            case 'predis':
+                return new PRedisAdapter($adapterOptions);
+            case 'phpredis':
+                return new PhpRedisAdapter($adapterOptions);
+            default:
+                throw new AdapterException("Unsupported cache adapter: " . $adapterName);
+        }
     }
 
     /**

@@ -8,19 +8,27 @@ class CacheTrait
 {
     public static function addCache($adapter, array $options)
     {
+        $adapterName = (is_string($adapter) && $adapter !== '') ? $adapter : 'predis';
+        $prefix = $adapterName . '-';
+
+        $getOption = function ($key) use ($options, $prefix) {
+            if (isset($options[$prefix . $key])) {
+                return $options[$prefix . $key];
+            }
+            if (isset($options['predis-' . $key])) {
+                return $options['predis-' . $key];
+            }
+            return null;
+        };
+
         $adapter_config = array(
-            'name' => 'predis',
+            'name' => $adapterName,
             'options' => array(
-                'options'               => isset($options['predis-options'])
-                    ? $options['predis-options'] : null,
-                'parameters'            => isset($options['predis-parameters'])
-                    ? $options['predis-parameters'] : null,
-                'sentinels'             => isset($options['predis-sentinels'])
-                    ? $options['predis-sentinels'] : null,
-                'clusterNodes'          => isset($options['predis-clusterNodes'])
-                    ? $options['predis-clusterNodes'] : null,
-                'distributedStrategy'   => isset($options['predis-distributedStrategy'])
-                    ? $options['predis-distributedStrategy'] : null,
+                'options'               => $getOption('options'),
+                'parameters'            => $getOption('parameters'),
+                'sentinels'             => $getOption('sentinels'),
+                'clusterNodes'          => $getOption('clusterNodes'),
+                'distributedStrategy'   => $getOption('distributedStrategy'),
             )
         );
 

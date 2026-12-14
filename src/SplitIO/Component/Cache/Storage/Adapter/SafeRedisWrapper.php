@@ -15,7 +15,7 @@ class SafeRedisWrapper implements CacheStorageAdapterInterface
     /**
      * @param CacheStorageAdapterInterface $cacheAdapter
      */
-    public function __construct(PRedis $cacheAdapter)
+    public function __construct(CacheStorageAdapterInterface $cacheAdapter)
     {
         $this->cacheAdapter = $cacheAdapter;
     }
