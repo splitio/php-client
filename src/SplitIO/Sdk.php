@@ -72,13 +72,16 @@ class Sdk
         $cacheAdapter = isset($options['adapter']) ? $options['adapter'] : 'redis';
 
         if ($cacheAdapter == 'redis') {
-            throw new Exception("'redis' adapter is not longer supported. Please use 'predis' instead");
-        } elseif ($cacheAdapter == 'predis') {
-            $_options['predis-options'] = isset($options['options']) ? $options['options'] : null;
-            $_options['predis-parameters'] = isset($options['parameters']) ? $options['parameters'] : null;
-            $_options['predis-sentinels'] = isset($options['sentinels']) ? $options['sentinels'] : null;
-            $_options['predis-clusterNodes'] = isset($options['clusterNodes']) ? $options['clusterNodes'] : null;
-            $_options['predis-distributedStrategy'] = isset($options['distributedStrategy'])
+            throw new Exception(
+                "'redis' adapter is not longer supported. Please use 'predis' or 'phpredis' instead"
+            );
+        } elseif ($cacheAdapter == 'predis' || $cacheAdapter == 'phpredis') {
+            $_options[$cacheAdapter . '-options'] = isset($options['options']) ? $options['options'] : null;
+            $_options[$cacheAdapter . '-parameters'] = isset($options['parameters']) ? $options['parameters'] : null;
+            $_options[$cacheAdapter . '-sentinels'] = isset($options['sentinels']) ? $options['sentinels'] : null;
+            $_options[$cacheAdapter . '-clusterNodes'] = isset($options['clusterNodes'])
+                ? $options['clusterNodes'] : null;
+            $_options[$cacheAdapter . '-distributedStrategy'] = isset($options['distributedStrategy'])
                 ? $options['distributedStrategy'] : null;
         } else {
             throw new Exception("A valid cache system is required. Given: $cacheAdapter");

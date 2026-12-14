@@ -387,7 +387,7 @@ class RedisAdapterTest extends \PHPUnit\Framework\TestCase
 
     public function testRedisWithClusters()
     {
-        $this->expectException('\Predis\ClientException');
+        $this->expectException('\Predis\PredisException');
         $predis = new PRedis(array(
             'clusterNodes' => array(
                 'tcp://MYIP:26379?timeout=3'
@@ -403,7 +403,7 @@ class RedisAdapterTest extends \PHPUnit\Framework\TestCase
 
     public function testRedisWithoutCustomKeyHashtagClusters()
     {
-        $this->expectException('\Predis\ClientException');
+        $this->expectException('\Predis\PredisException');
         $predis = new PRedis(array(
             'clusterNodes' => array(
                 'tcp://MYIP:26379?timeout=3'
@@ -475,7 +475,7 @@ class RedisAdapterTest extends \PHPUnit\Framework\TestCase
 
     public function testRedisWithClustersKeyHashTagsValid()
     {
-        $this->expectException('\Predis\ClientException');
+        $this->expectException('\Predis\PredisException');
         $predis = new PRedis(array(
             'clusterNodes' => array(
                 'tcp://MYIP:26379?timeout=3'

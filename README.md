@@ -17,6 +17,7 @@ Keep in mind that since PHP does not have the ability to share memory between pr
 ```php
 <?php
 
+// Supports 'predis' (default) or 'phpredis' (requires ext-redis)
 $sdkConfig = ['cache' => ['adapter' => 'predis']];
 $splitFactory = \SplitIO\Sdk::factory('YOUR_SDK_KEY', $sdkConfig);
 
